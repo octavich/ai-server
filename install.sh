@@ -43,6 +43,21 @@ fetch_engine(){
   rm -rf -- "$stage"
 }
 
+install_cli() (
+  set -e
+  local stage digest
+  digest=b83df78c04640607b9b9d46f613a89a0ae5b91b3b05b5fc79e723e08ebcb2a7f
+  install -d -m755 /usr/local/bin
+  stage=$(mktemp -d /usr/local/bin/.ai.XXXXXXXX)
+  trap 'rm -rf -- "$stage"' EXIT
+  curl -fL --retry 3 https://github.com/octavich/ai-server/releases/download/tui-v0.1.0/ai-tui-linux-x86_64 -o "$stage/ai-tui"
+  echo "$digest  $stage/ai-tui" | sha256sum -c -
+  chmod 755 "$stage/ai-tui"
+  install -m755 "$0" "$stage/ai"
+  mv -fT "$stage/ai-tui" /usr/local/bin/ai-tui
+  mv -fT "$stage/ai" /usr/local/bin/ai
+)
+
 setup(){
   [[ $EUID == 0 && -f /etc/arch-release && $(uname -m) == x86_64 && -d /run/systemd/system && ! -d /run/archiso ]] || die "Run with sudo on installed Arch x86_64"
   [[ ${SUDO_USER:-} =~ ^[a-z_][a-z0-9_-]*$ && $SUDO_USER != root ]] || die "Use sudo from your normal account"
@@ -69,7 +84,7 @@ setup(){
   fi
   chown root:ai-infer /etc/ai-server/key
   chmod 640 /etc/ai-server/key
-  install -m755 "$0" /usr/local/bin/ai
+  install_cli
   hostnamectl set-hostname ai
   ssh-keygen -A
   cat >/etc/ssh/sshd_config.d/00-ai.conf <<EOF
@@ -172,7 +187,21 @@ wake(){
   ip -4 addr show dev "$dev"
 }
 
-if [[ ${0##*/} != ai ]]; then setup; exit; fi
+if [[ ${0##*/} != ai ]]; then
+  case ${1:-} in
+    --cli-only)
+      [[ $EUID == 0 && $(uname -m) == x86_64 && -x /usr/local/bin/ai && -f /etc/systemd/system/ai-server.service ]] || die "Run with sudo on an existing ai-server"
+      install_cli
+      echo "CLI updated. Run ai"
+      ;;
+    "") setup ;;
+    *) die "Usage: sudo bash install.sh [--cli-only]" ;;
+  esac
+  exit
+fi
+if [[ $# == 0 && -t 0 && -t 1 && ${TERM:-dumb} != dumb ]]; then
+  exec /usr/local/bin/ai-tui
+fi
 case ${1:-help} in
   _serve) serve ;;
   status) systemctl --no-pager status ai-server ;;

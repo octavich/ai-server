@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T19:13:56.004518+00:00",
+  "title": "Design System: Betelgeuse",
+  "extensions": {
+    "colorMeta": {
+      "space": {
+        "displayName": "Космос",
+        "canonical": "#000000",
+        "role": "neutral",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#616161",
+          "#7d7d7d",
+          "#9c9c9c",
+          "#b8b8b8",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "amber": {
+        "displayName": "Янтарь",
+        "canonical": "#ffaf5f",
+        "role": "primary",
+        "tonalRamp": [
+          "#3d260f",
+          "#714213",
+          "#b16110",
+          "#f27d07",
+          "#f99c3e",
+          "#f3b87c",
+          "#f3d6b9",
+          "#faf2eb"
+        ]
+      },
+      "gold": {
+        "displayName": "Золото",
+        "canonical": "#ffdf87",
+        "role": "secondary",
+        "tonalRamp": [
+          "#3d310f",
+          "#715813",
+          "#b18610",
+          "#f2b407",
+          "#f9c73e",
+          "#f3d37c",
+          "#f3e4b9",
+          "#faf6eb"
+        ]
+      },
+      "core": {
+        "displayName": "Ядро",
+        "canonical": "#ffffaf",
+        "role": "secondary",
+        "tonalRamp": [
+          "#3d3d0f",
+          "#717113",
+          "#b1b110",
+          "#f2f207",
+          "#f9f93e",
+          "#f3f37c",
+          "#f3f3b9",
+          "#fafaeb"
+        ]
+      },
+      "halo": {
+        "displayName": "Ореол",
+        "canonical": "#ffaf87",
+        "role": "secondary",
+        "tonalRamp": [
+          "#3d1f0f",
+          "#713313",
+          "#b14610",
+          "#f25607",
+          "#f97c3e",
+          "#f3a47c",
+          "#f3cdb9",
+          "#faf0eb"
+        ]
+      },
+      "dust": {
+        "displayName": "Пыль",
+        "canonical": "#dfaf87",
+        "role": "secondary",
+        "tonalRamp": [
+          "#342519",
+          "#5e4027",
+          "#8f5d32",
+          "#c17739",
+          "#d29765",
+          "#dab495",
+          "#e7d5c5",
+          "#f7f2ee"
+        ]
+      },
+      "stars": {
+        "displayName": "Звёзды",
+        "canonical": "#87afaf",
+        "role": "secondary",
+        "tonalRamp": [
+          "#222b2b",
+          "#394c4c",
+          "#517171",
+          "#659494",
+          "#89aeae",
+          "#acc3c3",
+          "#d0dcdc",
+          "#f1f4f4"
+        ]
+      },
+      "muted": {
+        "displayName": "Подписи",
+        "canonical": "#87afd7",
+        "role": "neutral",
+        "tonalRamp": [
+          "#1b2632",
+          "#2b425a",
+          "#396189",
+          "#427db8",
+          "#6d9cca",
+          "#9ab8d5",
+          "#c8d6e5",
+          "#eef2f6"
+        ]
+      },
+      "text": {
+        "displayName": "Текст",
+        "canonical": "#eeeeee",
+        "role": "neutral",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#616161",
+          "#7d7d7d",
+          "#9c9c9c",
+          "#b8b8b8",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "ready": {
+        "displayName": "Готовность",
+        "canonical": "#87d787",
+        "role": "secondary",
+        "tonalRamp": [
+          "#1b321b",
+          "#2b5a2b",
+          "#398939",
+          "#42b842",
+          "#6dca6d",
+          "#9ad59a",
+          "#c8e5c8",
+          "#eef6ee"
+        ]
+      },
+      "error": {
+        "displayName": "Ошибка",
+        "canonical": "#ff5f5f",
+        "role": "secondary",
+        "tonalRamp": [
+          "#3d0f0f",
+          "#711313",
+          "#b11010",
+          "#f20707",
+          "#f93e3e",
+          "#f37c7c",
+          "#f3b9b9",
+          "#faebeb"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Заголовок",
+        "purpose": "Название и статус"
+      }
+    },
+    "motion": [
+      {
+        "name": "selection",
+        "value": "145ms",
+        "purpose": "Смена выделения"
+      },
+      {
+        "name": "atlas",
+        "value": "135ms",
+        "purpose": "Интервал опроса при обычной анимации"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "minimum",
+        "value": "38×12"
+      },
+      {
+        "name": "atlas",
+        "value": "58×21"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Заголовок",
+      "kind": "custom",
+      "refersTo": "title",
+      "description": "Заголовок",
+      "html": "<pre class=\"ds-title\">BETELGEUSE</pre>",
+      "css": ".ds-title {display:inline-block;margin:0;background:#000000;color:#ffaf5f;font:700 1em/1.2 monospace}"
+    },
+    {
+      "name": "Готовность API",
+      "kind": "custom",
+      "refersTo": "status",
+      "description": "Готовность API",
+      "html": "<pre class=\"ds-status\">API готов</pre>",
+      "css": ".ds-status {display:inline-block;margin:0;background:#000000;color:#87d787;font:700 1em/1.2 monospace}"
+    },
+    {
+      "name": "Фрагмент звезды",
+      "kind": "custom",
+      "refersTo": "atlas",
+      "description": "Фрагмент звезды",
+      "html": "<pre class=\"ds-atlas\"><span style=\"color:#000000\"> </span><span style=\"color:#000000\"> </span><span style=\"color:#dfaf87\">.</span><span style=\"color:#000000\"> </span><span style=\"color:#ffaf87\">+</span><span style=\"color:#ffaf5f\">%</span><span style=\"color:#ffdf87\">#</span><span style=\"color:#ffffaf\">@</span><span style=\"color:#ffdf87\">#</span><span style=\"color:#ffaf5f\">%</span><span style=\"color:#ffaf87\">+</span><span style=\"color:#000000\"> </span><span style=\"color:#dfaf87\">.</span><span style=\"color:#000000\"> </span><span style=\"color:#000000\"> </span></pre>",
+      "css": ".ds-atlas {display:inline-block;margin:0;background:#000000;color:#ffaf5f;font:400 1em/1.2 monospace}"
+    },
+    {
+      "name": "Показания GPU",
+      "kind": "custom",
+      "refersTo": "metrics",
+      "description": "Показания GPU",
+      "html": "<pre class=\"ds-metrics\">GPU    —</pre>",
+      "css": ".ds-metrics {display:inline-block;margin:0;background:#000000;color:#87afd7;font:400 1em/1.2 monospace}"
+    },
+    {
+      "name": "Выбранное действие",
+      "kind": "custom",
+      "refersTo": "selection",
+      "description": "Выбранное действие",
+      "html": "<pre class=\"ds-selection\"> &gt; Проверить API           ai test </pre>",
+      "css": ".ds-selection {display:inline-block;margin:0;background:#ffaf5f;color:#000000;font:400 1em/1.2 monospace}"
+    },
+    {
+      "name": "Подтверждение",
+      "kind": "custom",
+      "refersTo": "confirm",
+      "description": "Подтверждение",
+      "html": "<pre class=\"ds-confirm\">y подтвердить   Esc отменить</pre>",
+      "css": ".ds-confirm {display:inline-block;margin:0;background:#000000;color:#87afd7;font:400 1em/1.2 monospace}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Звёздный атлас",
+    "overview": "Янтарная Бетельгейзе занимает свободное место рядом с показателями сервера. По верхней строке сразу видно, готов ли API. При перемещении по меню взгляд остаётся на выбранной команде.",
+    "keyCharacteristics": [
+      "Текстовый статус справа от названия",
+      "Выделение всей строки с указателем >",
+      "Анимация в пределах звёздной карты"
+    ],
+    "rules": [],
+    "dos": [
+      "Do Сохраняйте указатель > и инверсию при NO_COLOR.",
+      "Do Показывайте прочерк, если показания недоступны."
+    ],
+    "donts": [
+      "Don't Не связывайте яркость звезды с нагрузкой GPU.",
+      "Don't Не выводите ключ API в меню."
+    ]
+  }
+}
