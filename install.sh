@@ -46,11 +46,11 @@ fetch_engine(){
 install_cli() (
   set -e
   local stage digest
-  digest=b83df78c04640607b9b9d46f613a89a0ae5b91b3b05b5fc79e723e08ebcb2a7f
+  digest=83ce6a380d095070f85694cf2987642c53c0f6ae6981703832d8dfefdf4c4d5a
   install -d -m755 /usr/local/bin
   stage=$(mktemp -d /usr/local/bin/.ai.XXXXXXXX)
   trap 'rm -rf -- "$stage"' EXIT
-  curl -fL --retry 3 https://github.com/octavich/ai-server/releases/download/tui-v0.1.0/ai-tui-linux-x86_64 -o "$stage/ai-tui"
+  curl -fL --retry 3 https://github.com/octavich/ai-server/releases/download/tui-v0.2.0/ai-tui-linux-x86_64 -o "$stage/ai-tui"
   echo "$digest  $stage/ai-tui" | sha256sum -c -
   chmod 755 "$stage/ai-tui"
   install -m755 "$0" "$stage/ai"
@@ -200,7 +200,7 @@ if [[ ${0##*/} != ai ]]; then
   exit
 fi
 if [[ $# == 0 && -t 0 && -t 1 && ${TERM:-dumb} != dumb ]]; then
-  exec /usr/local/bin/ai-tui
+  exec env LC_ALL=C.UTF-8 /usr/local/bin/ai-tui
 fi
 case ${1:-help} in
   _serve) serve ;;
