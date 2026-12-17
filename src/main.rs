@@ -24,11 +24,7 @@ const ACTIONS: [(&str, &str, &str); 13] = [
     ("logs", "Журнал", "Ctrl+C завершает просмотр"),
     ("stats", "Видеокарта и память", "Показать nvidia-smi и free"),
     ("models", "Модели", "Показать загруженные файлы"),
-    (
-        "doctor",
-        "Диагностика",
-        "Проверить сеть, диск, драйвер и API",
-    ),
+    ("doctor", "Диагностика", "Проверить сеть, диск, GPU и API"),
     ("status", "Состояние службы", "Показать отчёт systemd"),
     ("start", "Запустить", "Запустить службу"),
     ("restart", "Перезапустить", "Активные запросы прервутся"),
@@ -75,7 +71,10 @@ fn gpu(s: &str) -> Option<[u32; 4]> {
     ])
 }
 fn sample() -> Snapshot {
-    let service = output("systemctl", &["is-active", "ai-server"]);
+    let mut service = output("systemctl", &["is-active", "ai-server"]);
+    if service.is_empty() {
+        service = "unknown".into();
+    }
     let ready = output(
         "curl",
         &[
@@ -127,6 +126,8 @@ impl Drop for Screen {
     }
 }
 struct Ui {
+    ru: bool,
+    help: bool,
     index: usize,
     confirm: bool,
     motion: bool,
@@ -134,204 +135,25 @@ struct Ui {
     color: bool,
     changed: Instant,
 }
-impl Ui {
-    fn ink(&self, n: u8) -> String {
-        if !self.color {
-            return String::new();
-        }
-        if self.rich {
-            format!("\x1b[38;5;{n}m")
-        } else {
-            format!(
-                "\x1b[{}m",
-                match n {
-                    114 => 92,
-                    203 => 91,
-                    180 | 215 | 216 | 222 | 229 => 93,
-                    109 | 110 => 96,
-                    _ => 97,
-                }
-            )
-        }
-    }
-    fn lines(&self, width: usize, height: usize, s: &Snapshot, t: f32) -> Vec<String> {
-        let w = width.saturating_sub(4).min(98);
-        if w < 34 || height < 12 {
-            return vec!["Увеличь окно до 38x12   q выход"
-                .chars()
-                .take(width.saturating_sub(1))
-                .collect()];
-        }
-        let mut lines = vec![];
-        let amber = self.ink(215);
-        let muted = self.ink(110);
-        let white = self.ink(255);
-        let reset = "\x1b[0m";
-        let status = match s.service.as_str() {
-            "active" if s.ready => (114, "API готов"),
-            "active" => (222, "API не готов"),
-            "inactive" => (203, "Остановлен"),
-            "failed" => (203, "Ошибка службы"),
-            "activating" => (222, "Запускается"),
-            "deactivating" => (222, "Остановка"),
-            "" => (110, "Проверка…"),
-            _ => (203, "Нет данных"),
-        };
-        let title = "BETELGEUSE";
-        let gap = w - title.len() - status.1.chars().count();
-        lines.push(format!(
-            "{amber}\x1b[1m{title}{:gap$}{}{}{reset}",
-            "",
-            self.ink(status.0),
-            status.1
-        ));
-        let (load, vram) = match s.gpu {
-            Some([used, total, pct, temp]) => (
-                format!("GPU    {pct}%   {temp}°C"),
-                format!(
-                    "VRAM   {:.1} / {:.1} GiB",
-                    used as f64 / 1024.,
-                    total as f64 / 1024.
-                ),
-            ),
-            None => ("GPU    —".into(), "VRAM   —".into()),
-        };
-        let ram = match s.ram {
-            Some((used, total)) => format!(
-                "RAM    {:.1} / {:.1} GiB",
-                used as f64 / 1048576.,
-                total as f64 / 1048576.
-            ),
-            None => "RAM    —".into(),
-        };
-        let tall = height >= 21;
-        let facts = if tall {
-            vec![
-                "Qwen4-35B-A3B".into(),
-                "127.0.0.1:8080/v1".into(),
-                String::new(),
-                load,
-                vram,
-                ram,
-            ]
-        } else {
-            vec!["Qwen4-35B-A3B".into(), load, vram, ram]
-        };
-        for (y, f) in facts.iter().enumerate() {
-            let mut line = format!("{}{f}", if y == 0 { &white } else { &muted });
-            if tall && w >= 54 {
-                line.push_str(&" ".repeat(26 - f.chars().count()));
-                let span = w - 26;
-                let mut prev = 0;
-                for x in 0..span {
-                    let dx = (x as f32 - span as f32 * 0.53) / 2.;
-                    let dy = y as f32 - 2.5;
-                    let d = dx.hypot(dy);
-                    let turbulence = (dx * 1.7 + t * 0.7).sin() + (dy * 2.2 - t).cos();
-                    let (n, ch) = if d < 2.66 + 0.13 * turbulence {
-                        if turbulence > 0.5 {
-                            (229, '@')
-                        } else if turbulence > -0.6 {
-                            (222, '#')
-                        } else {
-                            (215, '%')
-                        }
-                    } else if d < 3.7 + 0.35 * turbulence {
-                        (216, '+')
-                    } else if d < 6. && (d * 2. - t + turbulence).cos() > 0.45 {
-                        (180, '.')
-                    } else if (x * 31 + y * 71 + x * y * 7) % 29 == 3 {
-                        (
-                            109,
-                            if (t + x as f32).sin() > 0.75 {
-                                '+'
-                            } else {
-                                '.'
-                            },
-                        )
-                    } else {
-                        (0, ' ')
-                    };
-                    if n != 0 && n != prev {
-                        line.push_str(&self.ink(n));
-                        prev = n
-                    }
-                    line.push(ch)
-                }
-            }
-            lines.push(line)
-        }
-        let rule = || format!("{muted}{}", "─".repeat(w));
-        lines.push(rule());
-        let count = (height - lines.len() - 3).min(ACTIONS.len());
-        let first = self
-            .index
-            .saturating_sub(count / 2)
-            .min(ACTIONS.len() - count);
-        for (i, (cmd, label, _)) in ACTIONS.iter().enumerate().skip(first).take(count) {
-            let active = i == self.index;
-            let gap = w - label.chars().count() - cmd.len() - 7;
-            let focus = if !self.color {
-                "\x1b[7m"
-            } else if !self.rich {
-                "\x1b[30;43m"
-            } else if self.motion && self.changed.elapsed().as_millis() < 70 {
-                "\x1b[38;5;16;48;5;229m"
-            } else if self.motion && self.changed.elapsed().as_millis() < 145 {
-                "\x1b[38;5;16;48;5;222m"
-            } else {
-                "\x1b[38;5;16;48;5;215m"
-            };
-            let (a, b, p) = if active {
-                (focus, focus, ">")
-            } else {
-                (white.as_str(), muted.as_str(), " ")
-            };
-            lines.push(format!("{a} {p} {label}{:gap$}{b}ai {cmd} {reset}", ""));
-        }
-        lines.push(rule());
-        let (_, _, desc) = ACTIONS[self.index];
-        let hint = if self.confirm {
-            format!("! {desc}")
-        } else {
-            desc.into()
-        };
-        lines.push(format!(
-            "{amber}{}",
-            hint.chars().take(w).collect::<String>()
-        ));
-        let footer = if self.confirm {
-            String::from("y подтвердить   Esc отменить")
-        } else if w >= 57 {
-            format!(
-                "↑↓ выбор   Enter открыть   m анимация   q выход   {:02}/13",
-                self.index + 1
-            )
-        } else {
-            format!("↑↓  Enter  m  q выход   {:02}/13", self.index + 1)
-        };
-        lines.push(format!("{muted}{footer}"));
-        lines
-    }
-}
+mod view;
 fn confirm_required(cmd: &str) -> bool {
     matches!(
         cmd,
         "start" | "restart" | "stop" | "repair" | "update" | "key"
     )
 }
-fn action(cmd: &str) -> io::Result<()> {
+fn action(ui: &Ui, cmd: &str) -> io::Result<()> {
     let _guard = Screen::enter()?;
     execute!(io::stdout(), Show)?;
     terminal::disable_raw_mode()?;
     println!("ai {cmd}\n");
     let result = Command::new("/usr/local/bin/ai").arg(cmd).status();
     match result {
-        Err(e) => println!("Ошибка запуска: {e}"),
-        Ok(s) if !s.success() => println!("Команда завершилась: {s}"),
+        Err(e) => println!("{} {e}", ui.text("Launch failed", "Ошибка запуска")),
+        Ok(s) if !s.success() => println!("{s}  {}", ui.text("See ai logs", "См. ai logs")),
         _ => (),
     }
-    println!("\nEnter — вернуться");
+    println!("\n{}", ui.text("Enter - back", "Enter - вернуться"));
     io::stdin().read_line(&mut String::new())?;
     Ok(())
 }
@@ -343,6 +165,12 @@ fn main() -> io::Result<()> {
     )?;
     let term = env::var("TERM").unwrap_or_default();
     let mut ui = Ui {
+        ru: match env::var("AI_LANG").as_deref() {
+            Ok("ru") => true,
+            Ok("en") => false,
+            _ => env::var_os("SSH_CONNECTION").is_some() || env::var_os("SSH_TTY").is_some(),
+        },
+        help: false,
         index: 0,
         confirm: false,
         motion: env::var_os("AI_NO_MOTION").is_none(),
@@ -359,14 +187,14 @@ fn main() -> io::Result<()> {
     });
     let start = Instant::now();
     let mut screen = Screen::enter()?;
-    let mut last = Vec::new();
+    let mut last = None;
     let mut size = (0, 0);
     loop {
         let (w, h) = terminal::size()?;
         if w < 38 || h < 12 {
             ui.confirm = false;
         }
-        let lines = ui.lines(
+        let frame = ui.render(
             w as usize,
             h as usize,
             &state.lock().unwrap(),
@@ -376,36 +204,12 @@ fn main() -> io::Result<()> {
                 0.
             },
         );
-        let mut out = io::stdout();
-        let bg = if !ui.color {
-            ""
-        } else if ui.rich {
-            "\x1b[48;5;16m"
-        } else {
-            "\x1b[40m"
-        };
         if size != (w, h) {
-            queue!(out, Print(bg), Clear(ClearType::All))?;
             size = (w, h);
-            last.clear()
+            last = None;
         }
-        let x = w.saturating_sub(98) / 2;
-        let y = h.saturating_sub(lines.len() as u16) / 2;
-        for (i, line) in lines.iter().enumerate() {
-            if last.get(i) != Some(line) {
-                queue!(
-                    out,
-                    MoveTo(if w >= 38 { x.max(2) } else { 0 }, y + i as u16),
-                    ResetColor,
-                    Print(bg),
-                    Clear(ClearType::UntilNewLine),
-                    Print(line),
-                    ResetColor
-                )?;
-            }
-        }
-        out.flush()?;
-        last = lines;
+        ui.draw(&mut io::stdout(), &frame, last.as_ref())?;
+        last = Some(frame);
         if !event::poll(Duration::from_millis(if !ui.motion {
             600
         } else if ui.changed.elapsed().as_millis() < 160 {
@@ -424,14 +228,46 @@ fn main() -> io::Result<()> {
         if k.code == Key::Char('c') && k.modifiers.contains(KeyModifiers::CONTROL) {
             break;
         }
+        let key = match k.code {
+            Key::Char(c) => Key::Char(match c.to_lowercase().next().unwrap_or(c) {
+                'й' => 'q',
+                'ь' => 'm',
+                'д' => 'l',
+                'о' => 'j',
+                'л' => 'k',
+                'н' => 'y',
+                'т' => 'n',
+                other => other,
+            }),
+            other => other,
+        };
         if ui.confirm {
-            ui.confirm = false;
-            if k.code != Key::Char('y') {
-                continue;
+            match key {
+                Key::Char('y') => ui.confirm = false,
+                Key::Esc | Key::Char('n') | Key::Char('q') => {
+                    ui.confirm = false;
+                    continue;
+                }
+                _ => continue,
             }
+        } else if key == Key::Char('?') || ui.help {
+            if key == Key::Char('l') {
+                ui.ru = !ui.ru
+            } else {
+                ui.help = !ui.help
+            }
+            continue;
         } else {
             let old = ui.index;
-            match k.code {
+            match key {
+                Key::Tab => {
+                    ui.index = match ui.index {
+                        0..=6 => 7,
+                        7..=9 => 10,
+                        _ => 0,
+                    }
+                }
+                Key::Char('l') => ui.ru = !ui.ru,
                 Key::Esc | Key::Char('q') => break,
                 Key::Char('m') => ui.motion = !ui.motion,
                 Key::Up | Key::Char('k') => {
@@ -456,9 +292,9 @@ fn main() -> io::Result<()> {
             }
         }
         drop(screen);
-        action(ACTIONS[ui.index].0)?;
+        action(&ui, ACTIONS[ui.index].0)?;
         screen = Screen::enter()?;
-        last.clear();
+        last = None;
     }
     Ok(())
 }
@@ -475,37 +311,6 @@ mod tests {
             Some((100, 120))
         );
         assert_eq!(memory(""), None);
-    }
-    #[test]
-    fn menu_fits() {
-        for (width, height) in [(38, 12), (80, 24), (56, 21), (120, 32)] {
-            for (index, _) in ACTIONS.iter().enumerate() {
-                let ui = Ui {
-                    index,
-                    confirm: false,
-                    motion: false,
-                    color: false,
-                    rich: false,
-                    changed: Instant::now(),
-                };
-                let rows = ui.lines(width, height, &Snapshot::default(), 0.);
-                assert!(rows.len() <= height);
-                assert!(rows
-                    .iter()
-                    .any(|row| row.contains(&format!("> {}", ACTIONS[index].1))));
-                for row in rows {
-                    assert!(
-                        row.replace("\x1b[7m", "")
-                            .replace("\x1b[0m", "")
-                            .replace("\x1b[1m", "")
-                            .chars()
-                            .count()
-                            <= width - 4,
-                        "{row}"
-                    );
-                }
-            }
-        }
     }
     #[test]
     fn guard_actions() {
